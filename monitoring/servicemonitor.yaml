@@ -1,0 +1,18 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: klite-service
+  namespace: klite
+  labels:
+    release: kube-prometheus-stack # must match the Helm release label the operator watches
+spec:
+  selector:
+    matchLabels:
+      app: klite-service
+  namespaceSelector:
+    matchNames:
+      - klite
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
