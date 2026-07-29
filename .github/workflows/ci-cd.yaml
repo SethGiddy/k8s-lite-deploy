@@ -28,10 +28,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: app/package-lock.json
+          # NOTE: actions/setup-node's built-in npm cache requires a committed
+          # package-lock.json to hash as a cache key. Generate one locally with
+          # `npm install --package-lock-only` inside app/ and commit it, then
+          # uncomment the two lines below to re-enable dependency caching.
+          # cache: 'npm'
+          # cache-dependency-path: app/package-lock.json
 
       - name: Install dependencies
+        # Falls back to `npm install` (which works without a lockfile) rather
+        # than `npm ci` (which requires one). Once package-lock.json is
+        # committed, switch this to `npm ci` for faster, reproducible installs.
         run: npm install
 
       - name: Run tests
