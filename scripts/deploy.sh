@@ -14,10 +14,9 @@ echo "==> Loading image into kind cluster '${CLUSTER_NAME}'"
 kind load docker-image "${IMAGE_TAG}" --name "${CLUSTER_NAME}"
 
 echo "==> Applying manifests with kustomize"
+sed -i.bak "s#image: klite-service:latest#image: ${IMAGE_TAG}#" "${ROOT_DIR}/k8s/deployment.yaml"
 kubectl apply -k "${ROOT_DIR}/k8s"
-
-echo "==> Setting deployment image to ${IMAGE_TAG}"
-kubectl -n klite set image deployment/klite-service klite-service="${IMAGE_TAG}"
+mv "${ROOT_DIR}/k8s/deployment.yaml.bak" "${ROOT_DIR}/k8s/deployment.yaml" # restore placeholder for git
 
 echo "==> Waiting for rollout to finish"
 kubectl -n klite rollout status deployment/klite-service --timeout=120s

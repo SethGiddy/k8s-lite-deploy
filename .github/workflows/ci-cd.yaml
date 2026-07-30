@@ -123,8 +123,14 @@ jobs:
 
       - name: Apply manifests
         run: |
+          # Set the real image tag before the first apply, so the deployment
+          # never gets created with the unbuildable "klite-service:latest"
+          # placeholder. Applying that placeholder first (then patching the
+          # image in a second step) causes an ImagePullBackOff on the initial
+          # pods, which fights the maxUnavailable:0 rollout strategy and
+          # times out.
+          sed -i "s#image: klite-service:latest#image: klite-service:${IMAGE_TAG}#" k8s/deployment.yaml
           kubectl apply -k k8s
-          kubectl -n klite set image deployment/klite-service klite-service=klite-service:${{ env.IMAGE_TAG }}
           kubectl -n klite rollout status deployment/klite-service --timeout=120s
 
       - name: Scale demo (manual scale-up/down)
@@ -162,7 +168,9 @@ jobs:
 
       - name: Apply manifests to OKE
         run: |
+          # Same fix as the kind job: bake the real image in before the first
+          # apply so the deployment never briefly points at the unpullable
+          # "klite-service:latest" placeholder.
+          sed -i "s#image: klite-service:latest#image: ${{ needs.build-and-push.outputs.image }}#" k8s/deployment.yaml
           kubectl apply -k k8s
-          kubectl -n klite set image deployment/klite-service \
-            klite-service=${{ needs.build-and-push.outputs.image }}
           kubectl -n klite rollout status deployment/klite-service --timeout=180s
